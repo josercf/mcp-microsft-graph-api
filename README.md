@@ -150,6 +150,34 @@ No arquivo de configuração do cliente MCP (ex.: `claude_desktop_config.json`):
    (ou passe accountId para usar uma conta específica)
 ```
 
+## Modo remoto (HTTP + OAuth)
+
+Além do stdio, o servidor roda como serviço HTTP para ser cadastrado como
+conector personalizado na conta Claude (claude.ai, apps móveis, Claude Duet).
+O modo é ativado por `MCP_TRANSPORT=http`. Sem essa variável, o servidor
+continua em stdio e nada muda nas instalações locais.
+
+| Item | Valor |
+|---|---|
+| Endpoint MCP | `POST <MCP_PUBLIC_URL>/mcp` (Streamable HTTP sem sessão) |
+| Autenticação | OAuth 2.1 emitido pelo próprio servidor, após login Microsoft |
+| Quem pode conectar | Apenas as identidades em `MCP_OWNER_ACCOUNT_IDS` |
+| Variáveis adicionais | `MCP_PUBLIC_URL`, `MCP_SIGNING_KEY`, `MCP_OWNER_ACCOUNT_IDS`, `GRAPH_CLIENT_SECRET` |
+
+Variáveis, requisitos de hospedagem e cadastro do conector estão em
+[`docs/DEPLOY.md`](./docs/DEPLOY.md). A decisão de arquitetura está em
+[`docs/adrs/ADR-001-modo-remoto-http-com-oauth.md`](./docs/adrs/ADR-001-modo-remoto-http-com-oauth.md).
+
+## Testes
+
+```bash
+npm test
+```
+
+A suíte (vitest) cobre os tokens, o registro de clientes, a configuração do modo
+remoto, o fluxo OAuth completo até o `/mcp` e o registro das 66 ferramentas.
+Os testes do fluxo HTTP abrem uma porta local.
+
 ## Segurança
 
 - O cache de tokens (`~/.mcp-graph/token-cache.json`) contém **refresh tokens** sensíveis.

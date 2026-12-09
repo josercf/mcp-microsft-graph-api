@@ -21,7 +21,13 @@ function saveFile(file: AccountsFile): void {
   // The `mode` option above only applies when the file is created; Node ignores it
   // when overwriting an existing file. Enforce the private permission explicitly so
   // accounts.json never ends up readable by other users.
-  chmodSync(config.accountsPath, 0o600);
+  try {
+    chmodSync(config.accountsPath, 0o600);
+  } catch (err) {
+    // Network volumes (Azure Files, SMB) may refuse chmod. The file is already
+    // written, and on those volumes access is controlled by the mount itself.
+    process.stderr.write(`[mcp-graph] Warning: could not restrict permissions of accounts file: ${err}\n`);
+  }
 }
 
 export function listAccounts(): Account[] {

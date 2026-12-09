@@ -1,24 +1,14 @@
 #!/usr/bin/env node
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { registerAuthTools } from "./tools/auth-tools.js";
-import { registerMailTools } from "./tools/mail-tools.js";
-import { registerCalendarTools } from "./tools/calendar-tools.js";
-import { registerTodoTools } from "./tools/todo-tools.js";
-import { registerContactTools } from "./tools/contact-tools.js";
-import { registerFileTools } from "./tools/file-tools.js";
+import { createServer } from "./server.js";
+import { resolveTransport } from "./http/config.js";
 
-const server = new McpServer({
-  name: "mcp-microsoft-graph",
-  version: "1.0.0",
-});
-
-registerAuthTools(server);
-registerMailTools(server);
-registerCalendarTools(server);
-registerTodoTools(server);
-registerContactTools(server);
-registerFileTools(server);
-
-const transport = new StdioServerTransport();
-await server.connect(transport);
+// stdio is the default so existing local installations keep working unchanged.
+// MCP_TRANSPORT=http starts the remote mode (see docs/adrs/ADR-001).
+if (resolveTransport(process.env) === "http") {
+  const { startHttpServer } = await import("./http/start.js");
+  await startHttpServer();
+} else {
+  const transport = new StdioServerTransport();
+  await createServer().connect(transport);
+}
