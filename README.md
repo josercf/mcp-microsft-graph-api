@@ -46,6 +46,28 @@ Microsoft (pessoais e corporativas) diretamente pelo seu assistente de IA.
 | `GRAPH_TENANT` | Não | `common` (default), `consumers`, `organizations` ou GUID do tenant. |
 | `GRAPH_TOKEN_CACHE_PATH` | Não | Caminho do cache de tokens. Default: `~/.mcp-graph/token-cache.json`. |
 | `GRAPH_DEFAULT_ACCOUNT` | Não | `accountId` da conta padrão. |
+| `GRAPH_DEBUG` | Não | `1`/`true` liga logs de depuração (requisições e erros do Graph) em **stderr**. |
+| `GRAPH_LOG_FILE` | Não | Se definido, além do stderr os logs são anexados a este arquivo. |
+
+## Depuração (logs)
+
+O servidor nunca escreve logs em **stdout** (reservado ao protocolo MCP). Com
+`GRAPH_DEBUG=1`, ele registra em **stderr** cada requisição ao Graph e o detalhe
+completo dos erros (código, `statusCode`, `requestId` e o `body` da resposta) —
+útil para diagnosticar respostas `400 Invalid request`.
+
+```jsonc
+// claude_desktop_config.json
+"env": {
+  "GRAPH_CLIENT_ID": "seu-client-id",
+  "GRAPH_DEBUG": "1",
+  "GRAPH_LOG_FILE": "/tmp/mcp-graph.log"   // opcional: persiste os logs em arquivo
+}
+```
+
+O Claude Desktop expõe o stderr do servidor nos logs MCP
+(`~/Library/Logs/Claude/mcp-server-microsoft-graph.log` no macOS). Com
+`GRAPH_LOG_FILE`, basta `tail -f /tmp/mcp-graph.log` para acompanhar.
 
 ## Instalação e uso
 
@@ -127,6 +149,34 @@ No arquivo de configuração do cliente MCP (ex.: `claude_desktop_config.json`):
 5. Todas as outras tools usam essa conta automaticamente
    (ou passe accountId para usar uma conta específica)
 ```
+
+## Modo remoto (HTTP + OAuth)
+
+Além do stdio, o servidor roda como serviço HTTP para ser cadastrado como
+conector personalizado na conta Claude (claude.ai, apps móveis, Claude Duet).
+O modo é ativado por `MCP_TRANSPORT=http`. Sem essa variável, o servidor
+continua em stdio e nada muda nas instalações locais.
+
+| Item | Valor |
+|---|---|
+| Endpoint MCP | `POST <MCP_PUBLIC_URL>/mcp` (Streamable HTTP sem sessão) |
+| Autenticação | OAuth 2.1 emitido pelo próprio servidor, após login Microsoft |
+| Quem pode conectar | Apenas as identidades em `MCP_OWNER_ACCOUNT_IDS` |
+| Variáveis adicionais | `MCP_PUBLIC_URL`, `MCP_SIGNING_KEY`, `MCP_OWNER_ACCOUNT_IDS`, `GRAPH_CLIENT_SECRET` |
+
+Variáveis, requisitos de hospedagem e cadastro do conector estão em
+[`docs/DEPLOY.md`](./docs/DEPLOY.md). A decisão de arquitetura está em
+[`docs/adrs/ADR-001-modo-remoto-http-com-oauth.md`](./docs/adrs/ADR-001-modo-remoto-http-com-oauth.md).
+
+## Testes
+
+```bash
+npm test
+```
+
+A suíte (vitest) cobre os tokens, o registro de clientes, a configuração do modo
+remoto, o fluxo OAuth completo até o `/mcp` e o registro das 66 ferramentas.
+Os testes do fluxo HTTP abrem uma porta local.
 
 ## Segurança
 
